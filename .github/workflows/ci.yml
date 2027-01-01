@@ -21,6 +21,7 @@ jobs:
           dotnet-version: |
             8.0.x
             9.0.x
+            10.0.x
 
       - name: Restore dependencies
         run: dotnet restore Csharp-Sdk.csproj
@@ -42,7 +43,9 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: |
+            8.0.x
+            10.0.x
 
       - name: Validate live-test configuration
         env:
@@ -56,7 +59,8 @@ jobs:
           test -n "$CLIENT_KEY"
           test -n "$PRODUCT_ID"
 
-      - name: Run live API tests
+      # One framework at a time: both share the test workspace's rate limit.
+      - name: Run live API tests (.NET 8)
         env:
           KEYMINT_TEST_ADMIN_API_KEY: ${{ secrets.KEYMINT_TEST_ADMIN_API_KEY }}
           KEYMINT_TEST_READONLY_API_KEY: ${{ secrets.KEYMINT_TEST_READONLY_API_KEY }}
@@ -64,4 +68,14 @@ jobs:
           KEYMINT_TEST_PRODUCT_ID: ${{ vars.KEYMINT_TEST_PRODUCT_ID }}
           KEYMINT_TEST_PUBLIC_KEY: ${{ vars.KEYMINT_TEST_PUBLIC_KEY }}
           KEYMINT_TEST_BASE_URL: https://api.keymint.dev
-        run: dotnet test Tests/KeyMint.Tests.csproj --configuration Release --filter "Category=Live"
+        run: dotnet test Tests/KeyMint.Tests.csproj --configuration Release --framework net8.0 --filter "Category=Live"
+
+      - name: Run live API tests (.NET 10)
+        env:
+          KEYMINT_TEST_ADMIN_API_KEY: ${{ secrets.KEYMINT_TEST_ADMIN_API_KEY }}
+          KEYMINT_TEST_READONLY_API_KEY: ${{ secrets.KEYMINT_TEST_READONLY_API_KEY }}
+          KEYMINT_TEST_CLIENT_API_KEY: ${{ secrets.KEYMINT_TEST_CLIENT_API_KEY }}
+          KEYMINT_TEST_PRODUCT_ID: ${{ vars.KEYMINT_TEST_PRODUCT_ID }}
+          KEYMINT_TEST_PUBLIC_KEY: ${{ vars.KEYMINT_TEST_PUBLIC_KEY }}
+          KEYMINT_TEST_BASE_URL: https://api.keymint.dev
+        run: dotnet test Tests/KeyMint.Tests.csproj --configuration Release --framework net10.0 --filter "Category=Live"
